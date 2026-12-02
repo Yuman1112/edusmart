@@ -51,7 +51,8 @@ public sealed class AssessmentsController(ApplicationDbContext db) : Controller
         if (command is not ("draft" or "publish")) return BadRequest();
         if (form.Id != 0 && await Service.FormAsync(User, form.Id) == null) return NotFound();
         var files = new List<MaterialFile>();
-        if (ModelState.IsValid) { var error = await ReadUploads(form.Files, files); if (error != null) ModelState.AddModelError(nameof(form.Files), error); }
+        if (ModelState.IsValid) { var error = await ReadUploads(form.Files, files); 
+            if (error != null) ModelState.AddModelError(nameof(form.Files), error); }
         if (ModelState.IsValid)
         {
             var error = await Service.SaveAsync(User, form, files); if (error != null) ModelState.AddModelError("", error);
@@ -60,8 +61,11 @@ public sealed class AssessmentsController(ApplicationDbContext db) : Controller
                 if (command == "publish")
                 {
                     var updated = await Service.DetailsAsync(User, form.Id);
-                    var publishError = updated == null ? "Draft saved, but publication could not be confirmed." : await Service.ActionAsync(User, form.Id, updated.Assessment.RowVersion, "publish");
-                    TempData[publishError == null ? "AssessmentSuccess" : "AssessmentError"] = publishError ?? "Assessment published. The eligible student roster is now fixed.";
+                    var publishError = updated == null ? 
+                        "Draft saved, but publication could not be confirmed." 
+                        : await Service.ActionAsync(User, form.Id, updated.Assessment.RowVersion, "publish");
+                    TempData[publishError == null ? "AssessmentSuccess" : "AssessmentError"] = publishError ?? 
+                        "Assessment published. The eligible student roster is now fixed.";
                 }
                 else TempData["AssessmentSuccess"] = "Assessment saved.";
                 return RedirectToAction(nameof(Details), new { id = form.Id });

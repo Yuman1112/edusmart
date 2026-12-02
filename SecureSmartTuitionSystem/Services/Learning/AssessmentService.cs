@@ -49,9 +49,11 @@ public sealed class AssessmentService(ApplicationDbContext db)
         var id = Own(user); if (id.Length == 0) return q.Where(x => false); bool parent = user.IsInRole("Parent") && !user.IsInRole("Student");
         var today = ClassScheduleService.Today; var now = AssessmentRules.NowMyt;
         return q.Where(p => p.Assessment.IsActive && p.Assessment.PublishedAtUtc != null && p.Assessment.OpensAtMyt <= now
-            && p.StudentProfile.IsActive && (parent ? p.StudentProfile.ParentStudents.Any(l => l.IsActive && l.ParentProfile.ApplicationUserId == id) : p.StudentProfile.ApplicationUserId == id)
+            && p.StudentProfile.IsActive && (parent ? p.StudentProfile.ParentStudents.Any(l => l.IsActive && l.ParentProfile.ApplicationUserId == id) 
+            : p.StudentProfile.ApplicationUserId == id)
             && db.StudentEnrollments.Any(e => e.StudentProfileId == p.StudentProfileId && e.ClassSessionId == p.Assessment.ClassSessionId
-                && e.StartDate <= today && e.StartDate.Year == today.Year && (e.Status == StudentEnrollmentStatus.Active || e.Status == StudentEnrollmentStatus.PendingDrop)
+                && e.StartDate <= today && e.StartDate.Year == today.Year 
+                && (e.Status == StudentEnrollmentStatus.Active || e.Status == StudentEnrollmentStatus.PendingDrop)
                 && (!e.DropEffectiveDate.HasValue || e.DropEffectiveDate > today) && (!e.EndedAt.HasValue || e.EndedAt > today)
                 && e.ClassSession.Status == ClassSessionStatus.Active && (!e.ClassSession.StartDate.HasValue || e.ClassSession.StartDate <= today)
                 && (!e.ClassSession.EndDate.HasValue || e.ClassSession.EndDate >= today)));

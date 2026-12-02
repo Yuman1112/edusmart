@@ -80,22 +80,27 @@ public sealed class QualificationRequestsController(ApplicationDbContext db,
             ModelState.AddModelError("", "You already have a pending qualification request. Cancel it before submitting another.");
         if (!BaselineMatches(model.BaselineToken, p))
             ModelState.AddModelError("", "Your current qualification details changed or this form expired. Compare the current and proposed details, then submit again.");
+        
         var uploads = model.Certificates.ToList();
         if(model.Certificate != null) uploads.Insert(0, model.Certificate);
         if(uploads.Count > 5) ModelState.AddModelError(nameof(model.Certificates),"Select up to 5 files.");
-        if(uploads.Sum(f=>f.Length) > 25L*1024*1024) ModelState.AddModelError(nameof(model.Certificates),"The total file size must not exceed 25 MB.");
+        if(uploads.Sum(f=>f.Length) > 25L*1024*1024) ModelState.AddModelError(nameof(model.Certificates),
+            "The total file size must not exceed 25 MB.");
         bool qualificationChanged = !QualificationChangeRules.Same(p.Qualification, model.Qualification);
         bool fieldChanged = !QualificationChangeRules.Same(p.FieldOfStudy, model.FieldOfStudy);
         bool expertiseChanged = !QualificationChangeRules.Same(p.AreaOfExpertise, model.AreaOfExpertise);
         if (!string.IsNullOrWhiteSpace(p.FieldOfStudy) && string.IsNullOrWhiteSpace(model.FieldOfStudy))
-            ModelState.AddModelError(nameof(model.FieldOfStudy), "Keep the existing field of study or enter a replacement. Clearing it is not available.");
+            ModelState.AddModelError(nameof(model.FieldOfStudy), 
+                "Keep the existing field of study or enter a replacement. Clearing it is not available.");
         if (!string.IsNullOrWhiteSpace(p.AreaOfExpertise) && string.IsNullOrWhiteSpace(model.AreaOfExpertise))
-            ModelState.AddModelError(nameof(model.AreaOfExpertise), "Keep the existing area of expertise or enter a replacement. Clearing it is not available.");
+            ModelState.AddModelError(nameof(model.AreaOfExpertise), 
+                "Keep the existing area of expertise or enter a replacement. Clearing it is not available.");
         if (qualificationChanged && uploads.Count == 0)
             ModelState.AddModelError(nameof(model.Certificates), "Upload a new certificate when changing your highest qualification.");
         if (!qualificationChanged && !fieldChanged && !expertiseChanged && uploads.Count == 0)
             ModelState.AddModelError("", "Change at least one detail or upload a new certificate before submitting.");
         if(!ModelState.IsValid) return View("Create",await Populate(model,p.TutorProfileId,token));
+
         var files = new List<SecureSmartTuitionSystem.Services.Learning.MaterialFile>();
         foreach(var upload in uploads) {
             var (document,error)=await TutorQualificationService.ReadDocumentAsync(upload,token);

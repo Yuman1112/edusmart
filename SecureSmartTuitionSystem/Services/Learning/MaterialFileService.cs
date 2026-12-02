@@ -82,7 +82,8 @@ public static class MaterialFileService
     {
         if (file.Length <= 0 || file.Length > MaxBytes) return (null, "Choose a non-empty file of up to 10 MB.");
         var name = SafeName(file.FileName);
-        if (!Types.TryGetValue(Path.GetExtension(name), out var type)) return (null, "Use PDF, DOCX, PPTX, XLSX, PNG or JPG. Macro-enabled files are not supported.");
+        if (!Types.TryGetValue(Path.GetExtension(name), out var type)) 
+            return (null, "Use PDF, DOCX, PPTX, XLSX, PNG or JPG. Macro-enabled files are not supported.");
         await using var input = file.OpenReadStream();
         using var output = new MemoryStream();
         var buffer = new byte[81920];
@@ -93,7 +94,8 @@ public static class MaterialFileService
             await output.WriteAsync(buffer.AsMemory(0, read), token);
         }
         var content = output.ToArray();
-        if (content.Length != file.Length || !Matches(Path.GetExtension(name), content)) return (null, "The file content does not match its extension, is damaged, or contains unsupported macros.");
+        if (content.Length != file.Length || !Matches(Path.GetExtension(name), content)) 
+            return (null, "The file content does not match its extension, is damaged, or contains unsupported macros.");
         return (new MaterialFile(name, type, content), null);
     }
 }
